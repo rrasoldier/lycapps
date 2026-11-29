@@ -2,7 +2,7 @@ import { exec } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getAppSettings, setBehavior, setTheme, setVoice, type AppControl } from "./appcontrol";
-import { Scope, ScopeError, classifyShellCommand, isSafeAppName, isSafeUrl } from "./security";
+import { Scope, ScopeError, classifyShellCommand, isInside, isSafeAppName, isSafeUrl } from "./security";
 import type { Host, ToolSchema } from "./types";
 
 export const MAX_READ_BYTES = 200_000;
@@ -20,6 +20,8 @@ export interface ToolContext {
   app?: AppControl;
   /** Dossiers de l'application elle-même : l'agent n'y écrit jamais (pas d'auto-modification du code). */
   protectedPaths?: string[];
+  /** Autorisations ordinaires déjà données dans cette session. Absent = tout redemander. */
+  grants?: Set<string>;
 }
 
 export interface ToolResult {
@@ -82,6 +84,29 @@ function guardProtected(target: string, ctx: ToolContext): void {
       `Refusé : ${target} fait partie du code de l'application. L'agent ne modifie pas le code d'AlphaCris (seulement les réglages, la voix et le thème) : pour changer le comportement, il faut passer par Cursor.`,
     );
   }
+}
+
+function scopeRoot(ctx: ToolContext, abs: string): string {
+  return ctx.scope.roots.find((r) => isInside(abs, r)) ?? path.dirname(abs);
+}
+
+function alreadyGranted(ctx: ToolContext, kind: string, dirs: string[]): boolean {
+  const grants = ctx.grants;
+  if (!grants || dirs.length === 0) return false;
+  return dirs.every((dir) => [...grants].some((g) => g.startsWith(`${kind}:`) && isInside(dir, g.slice(kind.length + 1))));
+}
+
+/** Une autorisation ordinaire dans un dossier vaut pour la session. Le risque danger est toujours redemandé. */
+async function confirmAction(
+  ctx: ToolContext,
+  kind: string,
+  dirs: string[],
+  req: { title: string; detail: string; risk: "confirm" | "danger" },
+): Promise<boolean> {
+  if (req.risk !== "danger" && alreadyGranted(ctx, kind, dirs)) return true;
+  const ok = await ctx.host.confirm(req);
+  if (ok && req.risk !== "danger") for (const dir of dirs) ctx.grants?.add(`${kind}:${dir}`);
+  return ok;
 }
 
 function needApp(ctx: ToolContext): AppControl {
@@ -149,7 +174,7 @@ const tools: Record<string, ToolDef> = {
       guardProtected(file, ctx);
       const content = typeof args.content === "string" ? args.content : "";
       if (exists(file)) {
-        const ok = await ctx.host.confirm({
+        const ok = await confirmAction(ctx, "write", [scopeRoot(ctx, file)], {
           title: "Écraser un fichier existant ?",
           detail: `${file}\n(${Buffer.byteLength(content)} octets seront écrits)`,
           risk: "confirm",
@@ -176,7 +201,11 @@ const tools: Record<string, ToolDef> = {
       guardProtected(to, ctx);
       if (!exists(from)) throw new Error(`Source introuvable : ${from}`);
       if (exists(to)) throw new Error(`La destination existe déjà : ${to} (aucun écrasement).`);
-      const ok = await ctx.host.confirm({ title: "Déplacer ?", detail: `${from}\n→ ${to}`, risk: "confirm" });
+      const ok = await confirmAction(ctx, "move", [scopeRoot(ctx, from), scopeRoot(ctx, to)], {
+        title: "Déplacer ?",
+        detail: `${from}\n→ ${to}`,
+        risk: "confirm",
+      });
       if (!ok) throw new Error("Refusé par l'utilisateur.");
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.renameSync(from, to);
@@ -210,7 +239,7 @@ const tools: Record<string, ToolDef> = {
   run_shell: {
     schema: schema(
       "run_shell",
-      `Exécute une commande shell (zsh/sh) dans un dossier autorisé. Toujours soumise à confirmation. Timeout ${SHELL_TIMEOUT_MS / 1000}s.`,
+      `Exécute une commande shell (zsh/sh) dans un dossier autorisé. La première commande ordinaire d'un dossier est confirmée, puis les suivantes de la session aussi ; une commande dangereuse l'est à chaque fois. Timeout ${SHELL_TIMEOUT_MS / 1000}s.`,
       {
         command: { type: "string" },
         cwd: { type: "string", description: "Dossier de travail (dans le périmètre autorisé)." },
@@ -223,7 +252,7 @@ const tools: Record<string, ToolDef> = {
       if (!cwd) throw new ScopeError("Aucun dossier autorisé n'est configuré.");
       guardProtected(cwd, ctx);
       const { risk, reasons } = classifyShellCommand(command);
-      const ok = await ctx.host.confirm({
+      const ok = await confirmAction(ctx, "shell", [scopeRoot(ctx, cwd)], {
         title: risk === "danger" ? "Commande potentiellement dangereuse" : "Exécuter cette commande ?",
         detail: `$ ${command}\n(dans ${cwd})${reasons.length ? `\n⚠ ${reasons.join("; ")}` : ""}`,
         risk: risk === "danger" ? "danger" : "confirm",
@@ -324,7 +353,7 @@ const tools: Record<string, ToolDef> = {
         if (path.relative(projectDir, abs).startsWith("..")) throw new Error(`Chemin hors projet : « ${rel} »`);
         return { abs, rel, content: typeof f.content === "string" ? f.content : "" };
       });
-      const ok = await ctx.host.confirm({
+      const ok = await confirmAction(ctx, "project", [scopeRoot(ctx, projectDir)], {
         title: `Créer le projet « ${name} » ?`,
         detail: `${projectDir}\n${planned.map((p) => `+ ${p.rel}`).join("\n")}`,
         risk: "confirm",

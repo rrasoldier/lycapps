@@ -14,31 +14,34 @@ import {
 } from "../src/core/voice";
 
 describe("texte à dire", () => {
-  it("retire le Markdown, les liens, les chemins et les emojis", () => {
-    const md = "## Résultat\n\nVoici **3 fichiers** dans `Downloads` 🎉 :\n\n- /Users/riana/Documents/rapport.pdf\n- [la doc](https://exemple.fr/doc)\n- https://exemple.fr/long/lien";
+  it("retire le Markdown, les liens, les chemins, les adresses et les emojis", () => {
+    const md = "## Résultat\n\nVoici **3 fichiers** dans `Downloads` 🎉 :\n\n- /Users/riana/Documents/rapport.pdf\n- [la doc](https://exemple.fr/doc)\n- https://exemple.fr/long/lien\n- Écris à riana@exemple.fr ou au 12 rue de Rivoli.";
     const out = plainForSpeech(md);
     expect(out).not.toMatch(/[*#`\[\]🎉]/);
     expect(out).toContain("3 fichiers");
-    expect(out).toContain("rapport.pdf");
+    expect(out).not.toContain("rapport.pdf");
     expect(out).not.toContain("/Users");
     expect(out).toContain("la doc");
-    expect(out).toContain("un lien");
+    expect(out).not.toContain("un lien");
+    expect(out).not.toContain("exemple.fr");
+    expect(out).not.toContain("riana@");
+    expect(out).not.toContain("Rivoli");
   });
 
-  it("n'énonce ni le code ni les tableaux : renvoie à l'écran", () => {
+  it("n'énonce ni le code ni les tableaux", () => {
     const out = plainForSpeech("Voici la commande :\n\n```bash\nrm -rf /\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |");
     expect(out).not.toContain("rm -rf");
     expect(out).not.toContain("|");
-    expect(out).toContain("Le code est affiché à l'écran.");
-    expect(out).toContain("Le tableau est affiché à l'écran.");
+    expect(out).toContain("Voici la commande");
+    expect(out).not.toContain("affiché à l'écran");
   });
 
-  it("raccourcit les longues réponses (quelques phrases) et le signale", () => {
+  it("raccourcit les longues réponses à deux phrases", () => {
     const long = Array.from({ length: 9 }, (_, i) => `Phrase numéro ${i + 1} de la réponse.`).join(" ");
     const out = plainForSpeech(long);
-    expect(out).toContain("Phrase numéro 4");
-    expect(out).not.toContain("Phrase numéro 5");
-    expect(out.endsWith("Le reste est affiché à l'écran.")).toBe(true);
+    expect(out).toContain("Phrase numéro 2");
+    expect(out).not.toContain("Phrase numéro 3");
+    expect(out.endsWith("Le reste est à l'écran.")).toBe(true);
   });
 
   it("découpe en phrases sans casser les décimaux, et coupe les phrases interminables", () => {
