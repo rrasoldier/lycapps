@@ -67,7 +67,7 @@ export const SECRET_TRANSCRIPTION = "transcription-api-key";
 export const MAX_HISTORY_MESSAGES = 60;
 
 /** Consigne ajoutée aux demandes dictées : la réponse sera lue à voix haute. */
-export const VOICE_PREFIX = "[Mode vocal : la réponse sera lue à voix haute. Réponds en 1 à 3 phrases courtes, sans tableau ni bloc de code ; les détails restent affichés à l'écran.]\n";
+export const VOICE_PREFIX = "[Mode vocal : la réponse sera lue à voix haute. Une ou deux phrases, sans chemin, sans URL, sans adresse. Le détail reste à l'écran.]\n";
 
 /** Borne la mémoire en coupant sur un message utilisateur (jamais entre un appel d'outil et sa réponse). */
 export function trimHistory(messages: ChatMessage[], max = MAX_HISTORY_MESSAGES): ChatMessage[] {
@@ -83,6 +83,8 @@ export class LauncherService {
   private history: ChatMessage[] = [];
   private historyKey = "";
   private readonly cursorSession = newCursorSession();
+  /** Autorisations ordinaires déjà données depuis le lancement (pas les actions danger, pas sur disque). */
+  private readonly grants = new Set<string>();
 
   constructor(private readonly deps: ServiceDeps) {}
 
@@ -155,7 +157,7 @@ export class LauncherService {
 
   private toolContext(): ToolContext {
     const s = this.deps.getSettings();
-    return { scope: this.scope(), host: this.deps.host, projectsRoot: s.projectsRoot, app: this.deps.app, protectedPaths: this.deps.protectedPaths };
+    return { scope: this.scope(), host: this.deps.host, projectsRoot: s.projectsRoot, app: this.deps.app, protectedPaths: this.deps.protectedPaths, grants: this.grants };
   }
 
   /** Oublie la conversation en cours (mémoire de l'agent). */

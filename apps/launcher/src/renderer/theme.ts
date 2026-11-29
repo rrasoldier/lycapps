@@ -7,10 +7,10 @@ export interface ThemeValues {
 }
 
 export const DEFAULT_THEME_VALUES: ThemeValues = {
-  themeAccent: "#7c5cff",
-  themeAccent2: "#2fd4ff",
-  themeBackground: "#0c0d14",
-  themeGlass: 0.72,
+  themeAccent: "#e0a15c",
+  themeAccent2: "#f3d7b0",
+  themeBackground: "#141516",
+  themeGlass: 0.92,
   themeBorder: 0.1,
 };
 
@@ -49,9 +49,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function themeVars(t: ThemeValues): Record<string, string> {
   const hex = (v: string, fallback: string) => (HEX.test(v.trim()) ? v.trim().toLowerCase() : fallback);
   return {
-    "--accent": hex(t.themeAccent, "#7c5cff"),
-    "--accent2": hex(t.themeAccent2, "#2fd4ff"),
-    "--bg": hex(t.themeBackground, "#0c0d14"),
+    "--accent": hex(t.themeAccent, "#e0a15c"),
+    "--accent2": hex(t.themeAccent2, "#f3d7b0"),
+    "--bg": hex(t.themeBackground, "#141516"),
     "--glass": `${Math.round(clamp(Number(t.themeGlass) || 0.72, 0.25, 1) * 100)}%`,
     "--border": String(Math.round(clamp(Number.isFinite(Number(t.themeBorder)) ? Number(t.themeBorder) : 0.1, 0, 0.6) * 100) / 100),
   };

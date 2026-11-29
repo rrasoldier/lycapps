@@ -78,12 +78,11 @@ const text = (sel) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)})]
 const click = (sel, label) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].find(b => ${JSON.stringify(label)} === '' || b.textContent.includes(${JSON.stringify(label)})).click()`);
 
 check("titre de fenêtre AlphaCris", await ev("document.title") === "AlphaCris" && (await ev("document.querySelector('.brand').textContent")).includes("AlphaCris"));
-const layout = await ev(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const o = r('orb'), s = r('side'), st = r('stage'); return { orb: [o.width, o.height], side: s.width, sideLeft: s.left, stageLeft: st.left, stageRight: st.right, cardEmpty: document.getElementById('card').classList.contains('empty') }; })()`);
-check("écran principal : la scène vocale occupe le centre", layout.orb[0] > 500 && layout.orb[1] > 400 && layout.cardEmpty, JSON.stringify(layout));
-check("le fil de texte est un panneau étroit sur le côté", layout.side <= 360 && layout.sideLeft >= layout.stageRight - 1, JSON.stringify(layout));
+const place = await ev(`(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(); const o = r('orb'), s = r('side'), st = r('stage'); return { orb: [o.width, o.height], sideTop: s.top, stageBottom: st.bottom, cardEmpty: document.getElementById('card').classList.contains('empty') }; })()`);
+check("fenêtre discrète : orbe compact en haut, texte en dessous", place.orb[1] < 160 && place.orb[1] > 40 && place.sideTop >= place.stageBottom - 2 && place.cardEmpty, JSON.stringify(place));
 await sleep(700);
 const lit = await ev(`(() => { const c = document.getElementById('orb'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })()`);
-check("l'orbe est dessiné", lit > 5000, String(lit));
+check("l'orbe est dessiné", lit > 2000, String(lit));
 check("bouton Recharger présent", await ev("Boolean(document.getElementById('reload-btn'))"));
 check("pas de bonjour en test (e2e)", (await ev("window.launcher.greeting()")) === null);
 await shot("0-stage");
@@ -140,7 +139,7 @@ check("historique enregistré", hist.length === 4 && hist[1] === "lance un shell
 // 4b. réglages à la voix / au texte : thème, voix, comportement appliqués tout de suite, sans redémarrage
 const css = (name) => ev(`getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim()`);
 const savedSettings = () => JSON.parse(fs.readFileSync(path.join(userData, "settings.json"), "utf8"));
-check("thème d'origine : accent et verre", (await css("--accent")) === "#7c5cff" && (await css("--glass")) === "72%");
+check("thème d'origine : accent et verre", (await css("--accent")) === "#e0a15c" && (await css("--glass")) === "92%");
 const cardStyle = await ev(`(() => { const c = getComputedStyle(document.getElementById('card')); return { border: c.borderTopColor, width: c.borderTopWidth, shadow: c.boxShadow }; })()`);
 check("fenêtre : bordure fine et discrète, sans anneau noir", cardStyle.width === "1px" && /rgba\(255, 255, 255, 0\.1\)/.test(cardStyle.border) && !/0px 0px 0px 1px/.test(cardStyle.shadow), JSON.stringify(cardStyle));
 await shot("4a-glass-default");
@@ -162,7 +161,7 @@ await type("réécris ton code");
 await sleep(2200);
 check("aucune modification du code de l'application", fs.readFileSync("src/main/main.ts", "utf8") === srcBefore && !(await text("#messages")).includes("pwned"));
 check("la demande de modification de code est refusée (outil en erreur, sans carte de confirmation)", (await text("#messages")).includes("ERREUR: Refusé") && (await ev("document.querySelectorAll('.card.confirm:not(.done)').length")) === 0, (await text("#messages")).slice(-160));
-await ev("window.launcher.updateSettings({ themeAccent: '#7c5cff', themeAccent2: '#2fd4ff', themeBackground: '#0c0d14', themeGlass: 0.72, themeBorder: 0.1 }).then(r => r.state.settings.themeAccent)");
+await ev("window.launcher.updateSettings({ themeAccent: '#e0a15c', themeAccent2: '#f3d7b0', themeBackground: '#141516', themeGlass: 0.92, themeBorder: 0.1 }).then(r => r.state.settings.themeAccent)");
 await sleep(300);
 
 // 5. mode dossier : plan par type, apply, undo

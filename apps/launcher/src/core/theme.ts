@@ -11,10 +11,10 @@ export interface ThemeSettings {
 }
 
 export const DEFAULT_THEME: ThemeSettings = {
-  themeAccent: "#7c5cff",
-  themeAccent2: "#2fd4ff",
-  themeBackground: "#0c0d14",
-  themeGlass: 0.72,
+  themeAccent: "#e0a15c",
+  themeAccent2: "#f3d7b0",
+  themeBackground: "#141516",
+  themeGlass: 0.92,
   themeBorder: 0.1,
 };
 
@@ -22,7 +22,7 @@ export const GLASS_MIN = 0.25;
 export const BORDER_MAX = 0.6;
 
 export const THEME_PRESETS: Record<string, Pick<ThemeSettings, "themeAccent" | "themeAccent2" | "themeBackground">> = {
-  defaut: { themeAccent: "#7c5cff", themeAccent2: "#2fd4ff", themeBackground: "#0c0d14" },
+  defaut: { themeAccent: "#e0a15c", themeAccent2: "#f3d7b0", themeBackground: "#141516" },
   ocean: { themeAccent: "#2f80ff", themeAccent2: "#2fe0d0", themeBackground: "#08121c" },
   foret: { themeAccent: "#2fbf71", themeAccent2: "#b4e33d", themeBackground: "#0a140f" },
   couchant: { themeAccent: "#ff7a45", themeAccent2: "#ffc23d", themeBackground: "#170d0b" },

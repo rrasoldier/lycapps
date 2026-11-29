@@ -95,6 +95,18 @@ describe("outils", () => {
     expect(sb.host.confirms).toHaveLength(1);
   });
 
+  it("une autorisation ordinaire vaut pour le dossier ; une commande dangereuse est redemandée", async () => {
+    sb = makeSandbox();
+    const ctx = { ...sb.ctx, grants: new Set<string>() };
+    expect((await runTool("run_shell", { command: "echo un" }, ctx)).ok).toBe(true);
+    expect((await runTool("run_shell", { command: "echo deux" }, ctx)).ok).toBe(true);
+    expect(sb.host.confirms).toHaveLength(1);
+    sb.host.answer = false;
+    expect((await runTool("run_shell", { command: "rm -rf ." }, ctx)).ok).toBe(false);
+    expect(sb.host.confirms).toHaveLength(2);
+    expect(sb.host.confirms[1].risk).toBe("danger");
+  });
+
   it("run_shell : exécute après confirmation, dans le dossier autorisé", async () => {
     sb = makeSandbox();
     const r = await runTool("run_shell", { command: "pwd && echo salut" }, sb.ctx);

@@ -7,6 +7,7 @@ export function systemPrompt(ctx: ToolContext): string {
   return [
     "Tu es l'agent d'un lanceur macOS léger (type Alfred/Raycast). Tu agis sur l'ordinateur de l'utilisatrice via des outils.",
     "Réponds dans la langue de l'utilisatrice (français par défaut), de façon brève.",
+    "La réponse est lue à voix haute : une ou deux phrases sur ce qui a été fait. N'énonce ni chemin, ni URL, ni adresse postale ou e-mail : ce détail reste à l'écran.",
     `Dossiers autorisés pour les fichiers : ${ctx.scope.roots.join(", ") || "(aucun)"}.`,
     `Les nouveaux projets sont créés dans : ${ctx.projectsRoot}.`,
     "Règles : n'invente jamais le contenu d'un fichier que tu n'as pas lu ; préfère list_files/read_file avant d'agir ; n'utilise run_shell que si aucun autre outil ne convient ;",

@@ -264,17 +264,18 @@ describe("thème côté interface", () => {
 
   it("borne les variables CSS et retombe sur les valeurs d'origine si le réglage est corrompu", () => {
     const v = themeVars({ themeAccent: "n'importe quoi", themeAccent2: "#ABCDEF", themeBackground: "url(x)", themeGlass: 9, themeBorder: -3 });
-    expect(v["--accent"]).toBe("#7c5cff");
+    expect(v["--accent"]).toBe("#e0a15c");
     expect(v["--accent2"]).toBe("#abcdef");
-    expect(v["--bg"]).toBe("#0c0d14");
+    expect(v["--bg"]).toBe("#141516");
     expect(v["--glass"]).toBe("100%");
     expect(v["--border"]).toBe("0");
   });
 
   it("l'orbe suit les couleurs du thème (gris = peu saturé)", () => {
     const def = orbColors(DEFAULT_THEME);
-    expect(def.hueA).toBeGreaterThan(240);
-    expect(def.sat).toBe(1);
+    expect(def.hueA).toBeGreaterThan(20);
+    expect(def.hueA).toBeLessThan(50);
+    expect(def.sat).toBeGreaterThan(0.7);
     const gris = orbColors({ ...DEFAULT_THEME, themeAccent: "#9aa3b5", themeAccent2: "#e4e8f0" });
     expect(gris.sat).toBeLessThan(0.4);
     const p = palettesFor(10, 100);

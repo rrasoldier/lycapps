@@ -34,8 +34,9 @@ import { realpathLoose } from "../core/security";
 import { PiperTts } from "./piper";
 import { createSpeaker, listVoices, resolveVoice } from "./speech";
 
-const WIDTH = 1060;
-const HEIGHT = 680;
+const WIDTH = 400;
+const HEIGHT = 520;
+const CORNER = 16;
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -218,10 +219,11 @@ function createWindow(): BrowserWindow {
 
 function positionWindow(): void {
   if (!win) return;
-  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const { x, y, width, height } = display.workArea;
+  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const [w, h] = win.getSize();
-  win.setPosition(Math.round(x + (width - w) / 2), Math.round(y + Math.max(8, (height - h) / 2.4)));
+  const x = workArea.x + workArea.width - w - CORNER;
+  const y = workArea.y + CORNER;
+  win.setPosition(Math.round(Math.max(workArea.x, x)), Math.round(Math.max(workArea.y, y)));
   keepOnScreen();
 }
 

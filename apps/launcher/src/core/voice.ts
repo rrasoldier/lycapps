@@ -28,46 +28,51 @@ export interface SpeechOptions {
  * Transforme une réponse Markdown en texte agréable à écouter : sans symboles, sans code, sans tableaux,
  * sans chemins interminables, et assez court (le détail reste affiché à l'écran).
  */
+/** Retire ce qui ne se dit pas : code, tableaux, chemins, URL, e-mails, adresses. */
+function spokenLine(raw: string): string {
+  return raw
+    .replace(/^\s*#{1,6}\s+/, "")
+    .replace(/^\s*>\s?/, "")
+    .replace(/^\s*[-*•]\s+/, "")
+    .replace(/^\s*\d+[.)]\s+/, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]*\)/g, "$1")
+    .replace(/https?:\/\/\S+|mailto:\S+/gi, "")
+    .replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "")
+    .replace(/(?:~|\/)(?:[^\s/]+\/)*[^\s/]*/g, "")
+    .replace(/\b\d{1,4}(?:\s+(?:bis|ter))?\s+(?:rue|avenue|av\.?|bd\.?|boulevard|place|chemin|impasse|all[ée]e|quai|route)\b[^.]*/gi, "")
+    .replace(/(\*\*|__|\*|_|`)/g, "")
+    .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function plainForSpeech(markdown: string, opts: SpeechOptions = {}): string {
-  const maxSentences = opts.maxSentences ?? 4;
-  const maxChars = opts.maxChars ?? 520;
-  let hasCode = false;
-  let hasTable = false;
+  const maxSentences = opts.maxSentences ?? 2;
+  const maxChars = opts.maxChars ?? 180;
+  let hadOnlyDetail = false;
   const lines: string[] = [];
   let inFence = false;
   for (const raw of markdown.replace(/\r\n/g, "\n").split("\n")) {
     if (/^\s*```/.test(raw)) {
-      if (!inFence) hasCode = true;
+      if (!inFence) hadOnlyDetail = true;
       inFence = !inFence;
       continue;
     }
     if (inFence) continue;
     if (/^\s*\|.*\|\s*$/.test(raw) || /^\s*:?-{2,}:?(\s*\|\s*:?-{2,}:?)+\s*$/.test(raw)) {
-      hasTable = true;
+      hadOnlyDetail = true;
       continue;
     }
-    let line = raw
-      .replace(/^\s*#{1,6}\s+/, "")
-      .replace(/^\s*>\s?/, "")
-      .replace(/^\s*[-*•]\s+/, "")
-      .replace(/^\s*\d+[.)]\s+/, "")
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-      .replace(/\[([^\]]+)\]\((?:https?:\/\/|mailto:)[^)]*\)/g, "$1")
-      .replace(/https?:\/\/\S+/g, "un lien")
-      .replace(/(\*\*|__|\*|_|`)/g, "")
-      .replace(/(?:~|\/)(?:[^\s/]+\/)+([^\s/]+)/g, "$1")
-      .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!line) continue;
-    if (!/[.!?…:;]$/.test(line)) line += ".";
-    lines.push(line);
+    const line = spokenLine(raw);
+    if (!line) {
+      if (raw.trim()) hadOnlyDetail = true;
+      continue;
+    }
+    lines.push(/[.!?…:;]$/.test(line) ? line : `${line}.`);
   }
-  let text = lines.join(" ").replace(/\s+([.!?…])/g, "$1").trim();
-  const notes: string[] = [];
-  if (hasCode) notes.push("Le code est affiché à l'écran.");
-  if (hasTable) notes.push("Le tableau est affiché à l'écran.");
-
+  let text = lines.join(" ").replace(/\s+([.!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
   const sentences = splitSentences(text);
   let kept = sentences.slice(0, maxSentences).join(" ");
   let truncated = sentences.length > maxSentences;
@@ -78,8 +83,9 @@ export function plainForSpeech(markdown: string, opts: SpeechOptions = {}): stri
     truncated = true;
   }
   text = kept;
-  if (truncated) notes.push("Le reste est affiché à l'écran.");
-  return [text, ...notes].filter(Boolean).join(" ").trim();
+  if (!text && hadOnlyDetail) return "C'est affiché à l'écran.";
+  if (truncated) return `${text} Le reste est à l'écran.`.trim();
+  return text;
 }
 
 /** Découpe en phrases (jamais au milieu d'un nombre décimal) ; une phrase très longue est coupée aux virgules. */

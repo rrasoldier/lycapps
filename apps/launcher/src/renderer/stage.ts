@@ -143,7 +143,7 @@ export class Stage {
     ctx.clearRect(0, 0, w, h);
     const cx = w / 2;
     const cy = h * 0.4;
-    const R = Math.max(40, Math.min(w, h * 1.05) * 0.15);
+    const R = Math.max(16, Math.min(w, h) * 0.22);
     const breath = 1 + 0.035 * Math.sin(t * 1.4);
     const body = R * breath * (1 + 0.16 * lv);
 

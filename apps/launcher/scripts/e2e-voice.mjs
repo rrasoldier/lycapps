@@ -243,7 +243,7 @@ if (process.env.WHISPER_BIN && process.env.WHISPER_MODEL) {
     queue: [],
     async run({ ev, text, waitFor, said, check }) {
       await ev("document.getElementById('mic-btn').click()");
-      check("une phrase est transcrite par le vrai Whisper (la précision dépend du modèle et de la voix espeak)", await waitFor("message", async () => /🎙 \S+/.test(await text(".msg.user")), 60000), (await text(".msg.user")).trim());
+      check("une phrase est transcrite par le vrai Whisper (la précision dépend du modèle et de la voix espeak)", await waitFor("message", async () => /\S+/.test(await text(".msg.user")), 60000), (await text(".msg.user")).trim());
       check("la réponse est lue", await waitFor("say", async () => said().includes("a.txt"), 20000));
     },
   });

@@ -407,7 +407,7 @@ async function submit(preset: "prompt" | "type"): Promise<void> {
 async function sendText(text: string, opts: { preset?: "prompt" | "type"; voice?: boolean } = {}): Promise<string | null> {
   const target = folder;
   const label = target ? `📁 ${target.split("/").filter(Boolean).pop() ?? target}${text ? ` — ${text}` : " — ranger par type"}` : text;
-  addMessage("user", opts.voice ? `🎙 ${label}` : label);
+  addMessage("user", label);
   setBusy(true);
   startProgress(target ? "Analyse du dossier…" : "Envoi de la demande…");
   gotMessage = false;
@@ -560,7 +560,7 @@ api.onAsk((view) => {
 /* Confirmations */
 api.onConfirm((req) => {
   const wrap = el("div", `card confirm${req.risk === "danger" ? " danger-risk" : ""}`);
-  wrap.append(el("h3", "", `${req.risk === "danger" ? "⚠ " : "🔒 "}${req.title}`));
+  wrap.append(el("h3", "", req.title));
   if (req.detail) wrap.append(el("pre", "detail", req.detail));
   const row = el("div", "row end");
   const no = el("button", "", "Refuser");
@@ -771,7 +771,7 @@ function wavBuffer(wav: Uint8Array): ArrayBuffer {
 
 type Heard = { kind: "text"; text: string } | { kind: "silence" } | { kind: "cancelled" } | { kind: "error"; error: string };
 
-async function hear(timeoutMs: number, prompt = "🎙 Je vous écoute… (Échap pour arrêter, clic sur le micro quand vous avez fini)"): Promise<Heard> {
+async function hear(timeoutMs: number, prompt = "Je vous écoute… (Échap pour arrêter, clic sur le micro quand vous avez fini)"): Promise<Heard> {
   setVoice("listening", prompt);
   const l = mic.listen({ startTimeoutMs: timeoutMs, onLevel });
   listening = l;
@@ -903,12 +903,12 @@ async function voiceConfirm(gen: number): Promise<void> {
     await say(view.risk === "danger" ? `Action sensible : ${view.title}. Validez-la avec le bouton à l'écran.` : `${view.title}. J'ai besoin de votre confirmation à l'écran.`, gen);
     return waitUntil(gen, stillPending);
   }
-  await say(`${view.title.replace(/[\s.?!:]+$/, "")}. ${view.detail} Dois-je l'autoriser ? Dites oui ou non.`, gen);
+  await say(`${view.title.replace(/[\s.?!:]+$/, "")}. Dites oui ou non.`, gen);
   for (let attempt = 0; attempt < 2 && alive(gen) && stillPending(); attempt++) {
-    const h = await hear(10_000, "🎙 Autoriser ? Dites « oui » ou « non » (ou cliquez).");
+    const h = await hear(10_000, "Autoriser ? Dites « oui » ou « non » (ou cliquez).");
     if (!alive(gen) || !stillPending() || h.kind === "cancelled") return;
     if (h.kind === "text" && h.text) {
-      addMessage("note", `🎙 « ${h.text} »`);
+      addMessage("note", `« ${h.text} »`);
       const verdict = await api.parseVoice("confirm", h.text);
       if (!stillPending()) return;
       answerConfirm(verdict === "yes");
@@ -932,10 +932,10 @@ async function voiceAsk(gen: number): Promise<void> {
   const options = view.choices.map((c, i) => `${i + 1}, ${c}.`).join(" ");
   await say(`${view.question} ${options}`.trim(), gen);
   for (let attempt = 0; attempt < 2 && alive(gen) && stillPending(); attempt++) {
-    const h = await hear(15_000, "🎙 Répondez à voix haute (ou cliquez / écrivez).");
+    const h = await hear(15_000, "Répondez à voix haute (ou cliquez / écrivez).");
     if (!alive(gen) || !stillPending() || h.kind === "cancelled") return;
     if (h.kind === "text" && h.text) {
-      addMessage("note", `🎙 « ${h.text} »`);
+      addMessage("note", `« ${h.text} »`);
       const idx = view.choices.length ? await api.parseVoice("choice", h.text, view.choices) : -1;
       if (!stillPending()) return;
       if (idx >= 0) return answerAsk(view.choices[idx]);
@@ -964,7 +964,7 @@ async function dictateOnce(): Promise<void> {
     await mic.open();
     voiceActive = true;
     const gen = ++convGen;
-    const h = await hear(10_000, "🎙 Dictée… (clic sur le micro pour terminer)");
+    const h = await hear(10_000, "Dictée… (clic sur le micro pour terminer)");
     if (h.kind === "text" && h.text) {
       promptEl.value = `${promptEl.value}${promptEl.value && !promptEl.value.endsWith(" ") ? " " : ""}${h.text}`.trimStart();
       autosize();
