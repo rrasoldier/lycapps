@@ -1,0 +1,51 @@
+name: SantaPool
+
+on:
+  pull_request:
+    paths:
+      - "apps/santapool/**"
+      - ".github/workflows/santapool.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/santapool/**"
+      - ".github/workflows/santapool.yml"
+
+defaults:
+  run:
+    working-directory: apps/santapool
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: apps/santapool/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/santapool/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGOPTIONS: -c client_min_messages=warning
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash supabase/tests/run.sh
